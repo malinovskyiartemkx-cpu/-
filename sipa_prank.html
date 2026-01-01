@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>SYSTEM</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+<style>
+html, body { margin:0; padding:0; background:black; width:100%; height:100%; overflow:hidden; font-family: monospace; }
+#matrix { position:fixed; inset:0; color:#00ff55; font-size:16px; line-height:18px; filter:blur(3px); opacity:0; white-space:pre; z-index:1; pointer-events:none; }
+.window { width:420px; height:420px; background:#0b0b0b; border-radius:18px; box-shadow:0 0 60px red; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:10; }
+.text { color:white; font-size:22px; margin-bottom:20px; }
+.button { width:260px; height:260px; background:red; border-radius:50%; box-shadow:0 0 70px red; cursor:pointer; animation:pulse 1s infinite; }
+@keyframes pulse { 0%{transform:scale(1)} 50%{transform:scale(1.07)} 100%{transform:scale(1)} }
+.shake { animation: shake 0.05s infinite; }
+@keyframes shake { 0%{transform:translate(0,0)} 25%{transform:translate(6px,0)} 50%{transform:translate(-6px,0)} 75%{transform:translate(0,6px)} 100%{transform:translate(0,-6px)} }
+.hacked { position:fixed; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#00ff55; text-align:center; }
+.cia { color:red; font-size:20px; margin-bottom:12px; text-shadow:0 0 15px red; }
+.hacked h1 { font-size:48px; animation: blink 0.8s infinite, glitch 0.2s infinite; text-shadow:0 0 25px #00ff55; }
+@keyframes blink { 0%{opacity:1} 50%{opacity:0} 100%{opacity:1} }
+@keyframes glitch { 0%{transform:translate(0,0)} 25%{transform:translate(2px,-2px)} 50%{transform:translate(-2px,2px)} 75%{transform:translate(2px,2px)} 100%{transform:translate(0,0)} }
+.info, .progress { font-size:18px; margin-top:8px; }
+.cancel { margin-top:20px; padding:10px 22px; border:1px solid red; color:red; cursor:pointer; }
+</style>
+</head>
+<body>
+<div id="matrix"></div>
+<div class="window" id="win">
+  <div class="text">НАЖМИ НА КНОПКУ</div>
+  <div class="button" id="btn"></div>
+</div>
+<audio id="sound" loop preload="auto">
+  <source src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg">
+</audio>
+<script>
+const matrix=document.getElementById("matrix");
+const btn=document.getElementById("btn");
+const sound=document.getElementById("sound");
+function generateMatrix(){
+  const w=Math.floor(window.innerWidth/12), h=Math.floor(window.innerHeight/18);
+  let out="";
+  for(let y=0;y<h;y++){ for(let x=0;x<w;x++) out+=Math.random()>0.5?"1":"0"; out+="\n"; }
+  matrix.textContent=out;
+}
+generateMatrix(); setInterval(generateMatrix,150);
+function detectDevice(){
+  const ua=navigator.userAgent;
+  if(/iPhone/.test(ua)) return "iPhone (iOS)";
+  if(/Samsung/.test(ua)) return "Samsung (Android)";
+  if(/Android/.test(ua)) return "Android";
+  if(/Windows/.test(ua)) return "Windows PC";
+  return "Неизвестное устройство";
+}
+btn.addEventListener("click",()=>{
+  sound.volume=1.0; sound.play();
+  document.body.classList.add("shake");
+  matrix.style.opacity="1";
+  document.getElementById("win").remove();
+  const hacked=document.createElement("div");
+  hacked.className="hacked";
+  hacked.innerHTML=`
+    <div id="ciaLine"></div>
+    <h1 id="mainText">ВЫ ВЗЛОМАНЫ</h1>
+    <div class="info">Заражённое устройство: ${detectDevice()}</div>
+    <div class="progress" id="progress">Прогресс удаления: 0%</div>
+    <div class="cancel" id="cancel">ОТМЕНИТЬ</div>`;
+  document.body.appendChild(hacked);
+  let p=0; const progressEl=document.getElementById("progress"); const mainText=document.getElementById("mainText"); const ciaLine=document.getElementById("ciaLine");
+  const prog=setInterval(()=>{
+    p+=Math.floor(Math.random()*12)+5;
+    if(p>=100){ p=100; progressEl.textContent="Прогресс удаления: 100%"; clearInterval(prog); startTextLoop(mainText); }
+    else progressEl.textContent="Прогресс удаления: "+p+"%";
+  },600);
+  let canceled=false;
+  document.getElementById("cancel").onclick=()=>{
+    if(canceled) return; canceled=true;
+    ciaLine.className="cia"; ciaLine.textContent="ВСЕ ВАШИ ДАННЫЕ ОТПРАВЛЯЮТСЯ В ЦРУ";
+  };
+});
+function startTextLoop(el){
+  setInterval(()=>{ el.textContent="ВСЕ ВАШИ ДАННЫЕ УДАЛЕНЫ"; setTimeout(()=>{ el.textContent="ВЫ ВЗЛОМАНЫ"; },1500); },3000);
+}
+</script>
+</body>
+</html>
